@@ -1,35 +1,37 @@
 # Demand Forecasting Playground
 
-A time series forecasting project that uses machine learning to predict future demand based on historical observations.
+A machine learning project for analyzing historical demand data and generating multi-step time series forecasts using Python.
 
 ## Project Overview
 
-**Demand Forecasting Playground** explores time series analysis, feature engineering, machine learning model development, and multi-step forecasting.
+**Demand Forecasting Playground** explores time series analysis, feature engineering, machine learning model development, and recursive forecasting.
 
-The project focuses on understanding demand patterns and evaluating different forecasting approaches using historical daily data.
+The project implements multiple forecasting approaches, compares their performance against baseline methods, and investigates two Random Forest forecasting strategies:
+
+- A feature-based model using calendar and lag features.
+- A sliding-window model using the previous 28 observations.
 
 ## Objectives
 
-- Load and validate time series datasets.
-- Explore demand trends, seasonality, and autocorrelation.
-- Investigate relationships between additional numerical features and demand.
-- Prepare data for machine learning.
-- Build and compare forecasting models.
+- Load and validate historical time series data.
+- Explore demand trends, weekly patterns, and autocorrelation.
+- Prepare time series data for machine learning.
+- Build baseline and machine learning forecasting models.
 - Perform time series cross-validation.
 - Optimize model hyperparameters.
-- Generate future demand predictions.
-- Evaluate and visualize forecasting performance.
+- Implement recursive multi-step forecasting.
+- Evaluate models using regression metrics.
+- Visualize forecasts and residuals.
+- Save trained models and preprocessing components.
 
 ## Dataset
 
 The project uses two CSV datasets:
 
-- `dataset_E_train.csv` — 336 daily observations.
-- `dataset_E_val.csv` — 84 daily observations.
-
-The training dataset covers January 1, 2024, to December 1, 2024.
-
-The validation dataset covers December 2, 2024, to February 23, 2025.
+| Dataset | Observations | Period |
+|---|---:|---|
+| Training | 336 | 2024-01-01 to 2024-12-01 |
+| Validation | 84 | 2024-12-02 to 2025-02-23 |
 
 ### Dataset Columns
 
@@ -40,24 +42,24 @@ The validation dataset covers December 2, 2024, to February 23, 2025.
 | `feature_1` | Additional numerical feature |
 | `feature_2` | Additional numerical feature |
 
-The additional features were explored during data analysis. They were not included in the final forecasting model because their future availability at prediction time was not established.
+The additional numerical features were explored during data analysis. They were excluded from the forecasting models because their future availability at prediction time was not established.
 
 ## Exploratory Data Analysis
 
-The exploratory analysis includes:
+The exploratory analysis investigates:
 
 - Demand distribution and descriptive statistics.
-- Trend analysis.
-- Weekly seasonality analysis.
-- Autocorrelation analysis.
-- Missing value and duplicate checks.
+- Long-term trend.
+- Weekly patterns.
+- Autocorrelation at different time lags.
+- Missing values and duplicate observations.
 - Relationships between additional numerical features and demand.
 
 ## Methodology
 
 ### 1. Data Validation
 
-The datasets are checked for:
+The data validation process checks:
 
 - Missing values.
 - Duplicate dates.
@@ -67,32 +69,39 @@ The datasets are checked for:
 
 ### 2. Feature Engineering
 
-The forecasting pipeline creates the following features:
+The feature-based forecasting pipeline creates eight features:
 
-- Day of week.
-- Day of month.
-- Month.
-- Day of year.
-- Weekend indicator.
-- Lag 1.
-- Lag 7.
-- Lag 28.
+- `day_of_week`
+- `day_of_month`
+- `month`
+- `day_of_year`
+- `is_weekend`
+- `lag_1`
+- `lag_7`
+- `lag_28`
 
-Lag features capture historical demand information and help the model learn temporal patterns.
+Calendar features represent temporal information, while lag features provide historical demand information.
 
-### 3. Forecasting Models
+### 3. Forecasting Approaches
 
-The project implements and compares:
+The project implements the following methods:
 
+**Baseline models**
 - Naive Forecast.
 - Seasonal Naive Forecast.
 - Moving Average Forecast.
+
+**Machine learning models**
 - Random Forest Regressor.
 - Gradient Boosting Regressor.
 
+**Sliding-window approach**
+- A separate Random Forest model trained using the previous 28 demand observations as input.
+- StandardScaler fitted on training windows and reused during prediction.
+
 ### 4. Hyperparameter Optimization
 
-Random Forest hyperparameters were evaluated using a custom time series cross-validation procedure with recursive multi-step forecasting.
+The feature-based Random Forest model was optimized using a custom time series cross-validation procedure with recursive multi-step forecasting.
 
 Selected parameters:
 
@@ -103,6 +112,8 @@ Selected parameters:
 | `min_samples_leaf` | 4 |
 | `random_state` | 42 |
 
+These parameters were selected for the feature-based model and are not claimed to be optimal for the sliding-window model.
+
 ### 5. Model Evaluation
 
 The following regression metrics are used:
@@ -111,15 +122,15 @@ The following regression metrics are used:
 - Root Mean Squared Error (RMSE).
 - Mean Absolute Percentage Error (MAPE).
 
-TimeSeriesSplit with three expanding-window folds and 28-day validation periods is used for cross-validation.
+Time series cross-validation uses three expanding-window folds with 28-day validation periods.
 
-An ablation study is also performed to investigate the contribution of different feature groups.
+An ablation study investigates the contribution of different feature groups.
 
 ## Results
 
-### Final Model Comparison
+### Feature-Based Model Comparison
 
-Results on the 84-day validation period:
+Results on the 84-observation validation period:
 
 | Model | MAE | RMSE | MAPE (%) |
 |---|---:|---:|---:|
@@ -129,38 +140,51 @@ Results on the 84-day validation period:
 | Moving Average | 7.4685 | 8.8132 | 10.6861 |
 | Naive | 8.1551 | 9.8479 | 10.8726 |
 
-The tuned Random Forest achieved the lowest error among the evaluated models on this validation period.
+The tuned feature-based Random Forest achieved the lowest validation error among these models.
+
+### Sliding-Window Model Evaluation
+
+The separate 28-observation sliding-window Random Forest was evaluated on the same validation period.
+
+| Model | MAE | RMSE | MAPE (%) |
+|---|---:|---:|---:|
+| Windowed Random Forest | 4.9221 | 6.0438 | 6.6585 |
+| Seasonal Naive | 6.9080 | 8.7175 | 9.7326 |
+| Moving Average | 7.5753 | 8.9299 | 10.9023 |
+| Naive | 8.1551 | 9.8479 | 10.8726 |
+
+The sliding-window model outperformed the baseline methods, but did not outperform the tuned feature-based Random Forest.
 
 ### Time Series Cross-Validation
 
-The tuned Random Forest achieved an average MAE of approximately **4.0116** during hyperparameter tuning.
+The tuned feature-based Random Forest achieved an average MAE of approximately **4.0116** during hyperparameter tuning.
 
 The original Random Forest achieved an average MAE of approximately **4.1398** in the corresponding cross-validation comparison.
 
 ### Feature Importance
 
-The most influential feature in the tuned Random Forest was `lag_28`, with approximately 77.70% feature importance.
+The most influential feature in the tuned feature-based Random Forest was `lag_28`, with approximately 77.70% feature importance.
 
-This indicates that demand observed 28 days earlier played a particularly important role in the model's predictions.
+This suggests that demand observed 28 days earlier was particularly informative for this model.
 
 ## Future Forecasting
 
-The project includes a recursive forecasting pipeline that generates predictions for the next 28 days.
+The project supports recursive multi-step forecasting.
 
-The model uses historical observations and its own previous predictions to generate subsequent forecast values.
+At each prediction step, the model uses historical observations and, where applicable, its own previous predictions to generate the next forecast.
 
-The generated forecast is saved to:
+The sliding-window forecast uses the most recent 28 observations as input.
 
-`artifacts/metrics/future_forecast.csv`
+Generated forecasts and evaluation results are stored in `artifacts/metrics/`.
 
 ## Visualizations
 
-The project generates visualizations for:
+The project includes visualizations for:
 
-- Historical demand and time series patterns.
+- Historical demand patterns.
 - Weekly seasonality.
 - Autocorrelation.
-- Additional feature relationships.
+- Relationships between additional numerical features and demand.
 - Actual vs. predicted demand.
 - Residual analysis.
 - Feature importance.
@@ -172,10 +196,11 @@ Figures are stored in `reports/figures/`.
 
 ```text
 demand-forecasting-playground/
-│
 ├── configs/
 ├── data/
-│   └── raw/
+│   ├── raw/
+│   ├── interim/
+│   └── processed/
 ├── artifacts/
 │   ├── metrics/
 │   └── models/
@@ -187,9 +212,12 @@ demand-forecasting-playground/
 │   ├── evaluate.py
 │   ├── predict.py
 │   ├── predict_future.py
+│   ├── train_windowed.py
+│   ├── evaluate_windowed.py
 │   ├── explore_data.py
 │   ├── inspect_data.py
 │   ├── compare_models.py
+│   ├── compare_models_cv.py
 │   ├── compare_models_cv.py
 │   ├── time_series_cv.py
 │   ├── hyperparameter_tuning.py
@@ -216,7 +244,7 @@ demand-forecasting-playground/
 Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/lianahovsepyan/demand-forecasting-playground.git
 cd demand-forecasting-playground
 ```
 
@@ -238,41 +266,61 @@ Place the training and validation CSV files in `data/raw/`.
 
 ## Usage
 
-Train the optimized Random Forest model:
+Train the feature-based Random Forest model:
 
 ```bash
 python scripts/train.py
 ```
 
-Evaluate the models:
+Evaluate the feature-based models:
 
 ```bash
 python scripts/evaluate.py
 ```
 
-Generate a 28-day future forecast:
+Train the sliding-window model:
+
+```bash
+python scripts/train_windowed.py
+```
+
+Evaluate the sliding-window model:
+
+```bash
+python scripts/evaluate_windowed.py
+```
+
+Generate a future forecast:
 
 ```bash
 python scripts/predict_future.py
 ```
 
-Visualize the forecast:
+Run the test suite:
 
 ```bash
-python scripts/plot_forecast.py
+pytest
+```
+
+Check code quality and formatting:
+
+```bash
+ruff check .
+ruff format --check .
 ```
 
 ## Limitations
 
-- The dataset covers a single year of training observations.
-- Forecasting performance may change with different demand patterns.
+- The training dataset covers approximately one year of observations.
+- Forecasting performance may change under different demand patterns.
 - Recursive forecasting can accumulate prediction errors over longer horizons.
-- Validation results should not be interpreted as a guarantee of future performance.
-- Additional numerical features require known future values before they can safely be used in future forecasting.
+- Validation results do not guarantee future forecasting performance.
+- Additional numerical features require known future values before they can be safely incorporated into future predictions.
+- The sliding-window model has not been shown to outperform the tuned feature-based model.
 
 ## Technologies
 
-Python · Pandas · NumPy · Scikit-learn · Matplotlib · Joblib
+Python · Pandas · NumPy · Scikit-learn · Matplotlib · Joblib · Pytest · Ruff
 
 ## Keywords
 

@@ -1,26 +1,24 @@
 import pandas as pd
 
-from demand_forecasting.features.time_features import create_time_features
 
-FEATURE_COLUMNS = [
-    "day_of_week",
-    "day_of_month",
-    "month",
-    "day_of_year",
-    "is_weekend",
-    "lag_1",
-    "lag_7",
-    "lag_28",
-]
+def predict_future(model, scaler, historical_data, horizon=28, window_size=28):
+    """
+    Generate recursive forecasts using a normalized sliding window.
+    """
 
-
-def predict_future(model, historical_data, horizon=28):
-
-    # 1. Validate the forecast horizon
+    # 1. Validate forecast horizon
     if not isinstance(horizon, int) or isinstance(horizon, bool) or horizon <= 0:
         raise ValueError("Horizon must be a positive integer.")
 
-    # 2. Validate historical data
+    # 2. Validate window size
+    if (
+        not isinstance(window_size, int)
+        or isinstance(window_size, bool)
+        or window_size <= 0
+    ):
+        raise ValueError("Window size must be a positive integer.")
+
+    # 3. Validate historical data
     required_columns = {"date", "value"}
 
     if not required_columns.issubset(historical_data.columns):
@@ -43,44 +41,60 @@ def predict_future(model, historical_data, horizon=28):
     if data["date"].duplicated().any():
         raise ValueError("Historical data contains duplicate dates.")
 
-    if len(data) < 28:
-        raise ValueError("At least 28 historical observations are required.")
+    if len(data) < window_size:
+        raise ValueError(
+            f"At least {window_size} historical observations are required."
+        )
 
     if not data["date"].diff().dropna().eq(pd.Timedelta(days=1)).all():
         raise ValueError("Historical data must contain consecutive daily dates.")
 
-    # 3. Initialize historical values
+    # 4. Initialize historical values
     history = data["value"].tolist()
 
-    # 4. Generate future dates
+    # 5. Generate future dates
     last_date = data["date"].iloc[-1]
 
     future_dates = pd.date_range(
-        start=last_date + pd.Timedelta(days=1), periods=horizon, freq="D"
+        start=last_date + pd.Timedelta(days=1),
+        periods=horizon,
+        freq="D",
     )
 
     predictions = []
 
-    # 5. Perform recursive forecasting
+    # 6. Perform recursive forecasting
     for current_date in future_dates:
-        date_data = pd.DataFrame({"date": [current_date]})
+        # Use the most recent 28 historical values
+        window = history[-window_size:]
 
-        date_features = create_time_features(date_data)
+        X = pd.DataFrame(
+            [window],
+            columns=[f"lag_{i}" for i in range(window_size, 0, -1)],
+        )
 
-        date_features["lag_1"] = history[-1]
-        date_features["lag_7"] = history[-7]
-        date_features["lag_28"] = history[-28]
+        # Apply the scaler fitted during training
+        # Apply the fitted scaler and preserve feature names
+        X_scaled = pd.DataFrame(
+            scaler.transform(X),
+            columns=X.columns,
+            index=X.index,
+        )
 
-        X = date_features[FEATURE_COLUMNS]
-
-        prediction = model.predict(X)[0]
+        # Predict the next day's demand
+        prediction = model.predict(X_scaled)[0]
 
         predictions.append(prediction)
 
-        # Add prediction to history for future steps
+        # Add prediction to history
         history.append(prediction)
 
-    # 6. Return forecast as a DataFrame
-    forecast = pd.DataFrame({"date": future_dates, "predicted_value": predictions})
+    # 7. Return forecast DataFrame
+    forecast = pd.DataFrame(
+        {
+            "date": future_dates,
+            "predicted_value": predictions,
+        }
+    )
 
     return forecast

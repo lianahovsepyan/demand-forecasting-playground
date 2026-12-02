@@ -10,9 +10,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 TRAIN_PATH = PROJECT_ROOT / "data" / "raw" / "dataset_E_train.csv"
 
-MODEL_PATH = PROJECT_ROOT / "artifacts" / "models" / "random_forest_tuned.joblib"
+# NEW: Load the windowed model and its scaler
+MODEL_PATH = PROJECT_ROOT / "artifacts" / "models" / "random_forest_windowed.joblib"
 
-OUTPUT_PATH = PROJECT_ROOT / "artifacts" / "metrics" / "future_forecast.csv"
+SCALER_PATH = PROJECT_ROOT / "artifacts" / "models" / "window_scaler.joblib"
+
+OUTPUT_PATH = PROJECT_ROOT / "artifacts" / "metrics" / "future_forecast_windowed.csv"
 
 
 def main():
@@ -26,10 +29,20 @@ def main():
     # 3. Load the trained model
     model = joblib.load(MODEL_PATH)
 
-    print("Tuned Random Forest model loaded successfully.")
+    # NEW: Load the fitted scaler
+    scaler = joblib.load(SCALER_PATH)
+
+    print("Windowed Random Forest model loaded successfully.")
+    print("Preprocessing scaler loaded successfully.")
 
     # 4. Generate a 28-day forecast
-    forecast = predict_future(model=model, historical_data=historical_data, horizon=28)
+    forecast = predict_future(
+        model=model,
+        scaler=scaler,
+        historical_data=historical_data,
+        horizon=28,
+        window_size=28,
+    )
 
     # 5. Save forecast results
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
