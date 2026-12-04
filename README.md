@@ -28,10 +28,10 @@ The project implements multiple forecasting approaches, compares their performan
 
 The project uses two CSV datasets stored in `data/raw/`:
 
-| Dataset | File | Observations | Period |
-|---|---|---:|---|
-| Training | `dataset_E_train.csv` | 336 | 2024-01-01 to 2024-12-01 |
-| Validation/Test | `dataset_E_val.csv` | 84 | 2024-12-02 to 2025-02-23 |
+| Dataset | File | Observations | Period | Download |
+|---|---|---:|---|---|
+| Training | `dataset_E_train.csv` | 336 | 2024-01-01 to 2024-12-01 | [Google Drive](https://drive.google.com/file/d/1NCqqLj3fCy2zXk4a83I6jut3Dt1hYq_H/view?usp=drive_link) |
+| Validation/Test | `dataset_E_val.csv` | 84 | 2024-12-02 to 2025-02-23 | [Google Drive](https://drive.google.com/file/d/13i3g6L_YswO2oI8swDr84whjVxjbfgn8/view) |
 
 ### Dataset Columns
 
@@ -116,6 +116,9 @@ The project implements the following methods.
 **Sliding-window approach**
 - A separate Random Forest model trained using the previous 28 demand observations as input.
 - StandardScaler fitted on training windows and reused during prediction.
+- `scripts/train_windowed_old.py` preserves an experimental earlier version using `n_estimators=200`, `max_depth=10`, and `min_samples_leaf=4`; it achieved approximately 4.92 validation MAE and is retained for historical comparison.
+- `scripts/train_windowed_old.py` preserves an experimental earlier version using `n_estimators=200`, `max_depth=10`, and `min_samples_leaf=4`; it achieved approximately 4.92 validation MAE and is retained for historical comparison.
+- `scripts/train_windowed_old.py` preserves an experimental earlier version using `n_estimators=200`, `max_depth=10`, and `min_samples_leaf=4`; it achieved approximately 4.92 validation MAE and is retained for historical comparison.
 
 ### 4. Hyperparameter Optimization
 
