@@ -4,20 +4,14 @@ import joblib
 import pandas as pd
 
 from demand_forecasting.data.loader import load_dataset
-from demand_forecasting.evaluation.metrics import (
-    calculate_all_metrics,
-)
-
-# NEW: Import our own evaluation modules
-from demand_forecasting.evaluation.validation import (
-    validate_predictions,
-)
-from demand_forecasting.features.time_features import create_time_features
+from demand_forecasting.evaluation.metrics import calculate_all_metrics
+from demand_forecasting.evaluation.validation import validate_predictions
 from demand_forecasting.models.baselines import (
     moving_average_forecast,
     naive_forecast,
     seasonal_naive_forecast,
 )
+from demand_forecasting.prediction.predictor import predict_feature_based
 from demand_forecasting.visualization.plots import (
     plot_actual_vs_predicted,
     plot_feature_importance,
@@ -31,55 +25,16 @@ TRAIN_PATH = PROJECT_ROOT / "data" / "raw" / "dataset_E_train.csv"
 VAL_PATH = PROJECT_ROOT / "data" / "raw" / "dataset_E_val.csv"
 
 OLD_MODEL_PATH = PROJECT_ROOT / "artifacts" / "models" / "random_forest.joblib"
-
 TUNED_MODEL_PATH = PROJECT_ROOT / "artifacts" / "models" / "random_forest_tuned.joblib"
 
 FIGURES_PATH = PROJECT_ROOT / "reports" / "figures"
 
-FEATURE_COLUMNS = [
-    "day_of_week",
-    "day_of_month",
-    "month",
-    "day_of_year",
-    "is_weekend",
-    "lag_1",
-    "lag_7",
-    "lag_28",
-]
 
-
-# 2. Generate recursive predictions
-def predict_recursive(model, historical_values, future_dates):
-
-    history = list(historical_values)
-    predictions = []
-
-    for current_date in future_dates:
-        date_data = pd.DataFrame({"date": [current_date]})
-
-        date_features = create_time_features(date_data)
-
-        date_features["lag_1"] = history[-1]
-        date_features["lag_7"] = history[-7]
-        date_features["lag_28"] = history[-28]
-
-        X = date_features[FEATURE_COLUMNS]
-
-        prediction = model.predict(X)[0]
-
-        predictions.append(prediction)
-        history.append(prediction)
-
-    return predictions
-
-
-# 3. Calculate evaluation metrics
+# 2. Calculate evaluation metrics
 def calculate_metrics(actual, predicted):
 
-    # Validate data before calculating metrics
     validate_predictions(actual, predicted)
 
-    # Calculate metrics using our own module
     metrics = calculate_all_metrics(actual, predicted)
 
     return (
@@ -89,30 +44,45 @@ def calculate_metrics(actual, predicted):
     )
 
 
-# 4. Evaluate all models
+# 3. Evaluate all models
 def evaluate_models(train, val, old_model, tuned_model):
 
     historical_values = train["value"].tolist()
     actual_values = val["value"].to_numpy()
 
     horizon = len(val)
+    future_dates = val["date"]
 
-    # Generate predictions from both Random Forest models
-    old_rf_predictions = predict_recursive(
-        old_model, historical_values, val["date"].tolist()
+    # Generate predictions using the shared forecasting function
+    old_predictions = predict_feature_based(
+        model=old_model,
+        historical_data=train,
+        future_dates=future_dates,
     )
 
-    tuned_rf_predictions = predict_recursive(
-        tuned_model, historical_values, val["date"].tolist()
+    tuned_predictions = predict_feature_based(
+        model=tuned_model,
+        historical_data=train,
+        future_dates=future_dates,
     )
+
+    # Extract prediction values
+    old_rf_predictions = old_predictions["predicted_value"].to_numpy()
+    tuned_rf_predictions = tuned_predictions["predicted_value"].to_numpy()
 
     # Generate baseline predictions
     predictions = {
         "Naive": naive_forecast(historical_values, horizon),
         "Seasonal Naive": seasonal_naive_forecast(
-            historical_values, horizon, seasonal_period=7
+            historical_values,
+            horizon,
+            seasonal_period=7,
         ),
-        "Moving Average": moving_average_forecast(historical_values, horizon, window=7),
+        "Moving Average": moving_average_forecast(
+            historical_values,
+            horizon,
+            window=7,
+        ),
         "Random Forest": old_rf_predictions,
         "Tuned Random Forest": tuned_rf_predictions,
     }
@@ -120,7 +90,11 @@ def evaluate_models(train, val, old_model, tuned_model):
     results = []
 
     for model_name, predicted_values in predictions.items():
-        mae, rmse, mape = calculate_metrics(actual_values, predicted_values)
+
+        mae, rmse, mape = calculate_metrics(
+            actual_values,
+            predicted_values,
+        )
 
         results.append(
             {
@@ -133,12 +107,14 @@ def evaluate_models(train, val, old_model, tuned_model):
 
     results_df = pd.DataFrame(results)
 
-    results_df = results_df.sort_values(by="MAE").reset_index(drop=True)
+    results_df = results_df.sort_values(
+        by="MAE"
+    ).reset_index(drop=True)
 
     return results_df, old_rf_predictions, tuned_rf_predictions
 
 
-# 5. Main function
+# 4. Main function
 def main():
 
     # Load datasets
@@ -148,7 +124,7 @@ def main():
     print("Training observations:", len(train))
     print("Validation observations:", len(val))
 
-    # Load both trained models
+    # Load trained models
     old_model = joblib.load(OLD_MODEL_PATH)
     tuned_model = joblib.load(TUNED_MODEL_PATH)
 
@@ -158,7 +134,10 @@ def main():
     print("\nEvaluating all models...\n")
 
     results, old_predictions, tuned_predictions = evaluate_models(
-        train, val, old_model, tuned_model
+        train,
+        val,
+        old_model,
+        tuned_model,
     )
 
     print("=" * 65)
@@ -169,11 +148,19 @@ def main():
 
     # Create prediction DataFrame for the tuned model
     tuned_predictions_df = pd.DataFrame(
-        {"date": val["date"], "predicted_value": tuned_predictions}
+        {
+            "date": val["date"],
+            "predicted_value": tuned_predictions,
+        }
     )
 
     # Save comparison results
-    metrics_path = PROJECT_ROOT / "artifacts" / "metrics" / "final_model_comparison.csv"
+    metrics_path = (
+        PROJECT_ROOT
+        / "artifacts"
+        / "metrics"
+        / "final_model_comparison.csv"
+    )
 
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
 

@@ -59,3 +59,11 @@ def test_validate_predictions_two_dimensional_values():
 
     with pytest.raises(ValueError):
         validate_predictions(y_true, y_pred)
+
+
+def test_validate_predictions_non_numeric_predicted_values():
+    y_true = [10, 20, 30]
+    y_pred = ["12", "18", "33"]
+
+    with pytest.raises(TypeError, match="Predicted values must be numeric"):
+        validate_predictions(y_true, y_pred)

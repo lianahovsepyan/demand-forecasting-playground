@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 import joblib
@@ -16,9 +17,19 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 TRAIN_PATH = PROJECT_ROOT / "data" / "raw" / "dataset_E_train.csv"
 
-MODEL_PATH = PROJECT_ROOT / "artifacts" / "models" / "random_forest_windowed.joblib"
+MODEL_PATH = (
+    PROJECT_ROOT
+    / "artifacts"
+    / "models"
+    / "random_forest_windowed.joblib"
+)
 
-SCALER_PATH = PROJECT_ROOT / "artifacts" / "models" / "window_scaler.joblib"
+SCALER_PATH = (
+    PROJECT_ROOT
+    / "artifacts"
+    / "models"
+    / "window_scaler.joblib"
+)
 
 
 def main():
@@ -54,18 +65,19 @@ def main():
     print("\nFeature normalization completed.")
     print(f"X shape after normalization: {X_train_scaled.shape}")
 
-    # 7. Create Random Forest model
+    # 7. Create optimized Random Forest model
+    # UPDATED: Best parameters from windowed hyperparameter tuning
     model = create_random_forest(
-        n_estimators=200,
-        max_depth=10,
-        min_samples_leaf=4,
+        n_estimators=100,
+        max_depth=None,
+        min_samples_leaf=1,
         random_state=42,
     )
 
     # 8. Train model
     model.fit(X_train_scaled, y_train)
 
-    print("\nWindowed Random Forest model trained successfully.")
+    print("\nOptimized Windowed Random Forest model trained successfully.")
 
     # 9. Create model directory
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +86,7 @@ def main():
     joblib.dump(model, MODEL_PATH)
     joblib.dump(scaler, SCALER_PATH)
 
-    print("\nModel and preprocessing scaler saved successfully.")
+    print("\nOptimized model and preprocessing scaler saved successfully.")
     print(f"Model path: {MODEL_PATH}")
     print(f"Scaler path: {SCALER_PATH}")
 

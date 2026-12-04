@@ -21,8 +21,6 @@ def main():
 
     set_global_seed(42)
 
-    train_data = load_dataset(TRAIN_PATH)
-
     # 2. Load training dataset
     train_data = load_dataset(TRAIN_PATH)
 

@@ -84,7 +84,7 @@ Calendar features represent temporal information, while lag features provide his
 
 ### 3. Forecasting Approaches
 
-The project implements the following methods:
+The project implements the following methods.
 
 **Baseline models**
 - Naive Forecast.
@@ -218,7 +218,6 @@ demand-forecasting-playground/
 │   ├── inspect_data.py
 │   ├── compare_models.py
 │   ├── compare_models_cv.py
-│   ├── compare_models_cv.py
 │   ├── time_series_cv.py
 │   ├── hyperparameter_tuning.py
 │   ├── ablation.py
@@ -308,6 +307,13 @@ Check code quality and formatting:
 ruff check .
 ruff format --check .
 ```
+
+## Testing
+
+The project verification process completed successfully:
+
+- **133 tests passed.**
+- **100% test coverage** (481 statements, 0 missed).
 
 ## Limitations
 

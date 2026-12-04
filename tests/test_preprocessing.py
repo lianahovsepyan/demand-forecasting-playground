@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from demand_forecasting.preprocessing.pipeline import (
     create_sliding_windows,
@@ -138,3 +139,16 @@ def test_transform_features_uses_fitted_scaler():
 
     assert X_new_scaled.shape == (2, 1)
     assert X_new_scaled.iloc[:, 0].tolist() == expected[:, 0].tolist()
+
+@pytest.mark.parametrize(
+    "window_size",
+    [0, -1, 1.5, True, "28"],
+)
+def test_create_sliding_windows_invalid_window_size(window_size):
+    values = list(range(35))
+
+    with pytest.raises(
+        ValueError,
+        match="Window size must be a positive integer",
+    ):
+        create_sliding_windows(values, window_size=window_size)
