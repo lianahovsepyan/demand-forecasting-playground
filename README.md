@@ -26,21 +26,39 @@ The project implements multiple forecasting approaches, compares their performan
 
 ## Dataset
 
-The project uses two CSV datasets:
+The project uses two CSV datasets stored in `data/raw/`:
 
-| Dataset | Observations | Period |
-|---|---:|---|
-| Training | 336 | 2024-01-01 to 2024-12-01 |
-| Validation | 84 | 2024-12-02 to 2025-02-23 |
+| Dataset | File | Observations | Period |
+|---|---|---:|---|
+| Training | `dataset_E_train.csv` | 336 | 2024-01-01 to 2024-12-01 |
+| Validation/Test | `dataset_E_val.csv` | 84 | 2024-12-02 to 2025-02-23 |
 
 ### Dataset Columns
 
 | Column | Description |
 |---|---|
-| `date` | Observation date |
-| `value` | Demand value (target variable) |
-| `feature_1` | Additional numerical feature |
-| `feature_2` | Additional numerical feature |
+| `date` | Daily observation date, with no missing days |
+| `value` | Numerical target variable representing demand |
+| `feature_1` | Numerical feature with values between 0 and 1 |
+| `feature_2` | Numerical feature containing positive and negative values |
+
+### Descriptive Statistics
+
+| Statistic | Training | Validation/Test |
+|---|---:|---:|
+| Minimum `value` | 32.238 | 52.694 |
+| Maximum `value` | 88.207 | 90.805 |
+| Mean `value` | ~62.7 | 72.9465 |
+| `feature_1` range | 0.0065–0.9997 | 0.0098–0.9911 |
+| `feature_2` range | -2.7048–2.6847 | -2.2452–2.9818 |
+
+Both datasets contain no missing values. The validation/test dataset contains 84 consecutive daily observations.
+
+### Observed Data Patterns
+
+- **Upward trend:** Demand generally increases over the observed period.
+- **Weekly seasonality:** A recurring 7-day pattern is visible, with higher values around Tuesday and Wednesday and lower values during weekends.
+- **Missing values:** No missing values were found in either dataset.
 
 The additional numerical features were explored during data analysis. They were excluded from the forecasting models because their future availability at prediction time was not established.
 
@@ -148,7 +166,7 @@ The separate 28-observation sliding-window Random Forest was evaluated on the sa
 
 | Model | MAE | RMSE | MAPE (%) |
 |---|---:|---:|---:|
-| Windowed Random Forest | 4.9221 | 6.0438 | 6.6585 |
+| Windowed Random Forest | 5.2039 | 6.2644 | 7.0259 |
 | Seasonal Naive | 6.9080 | 8.7175 | 9.7326 |
 | Moving Average | 7.5753 | 8.9299 | 10.9023 |
 | Naive | 8.1551 | 9.8479 | 10.8726 |
@@ -177,6 +195,25 @@ The sliding-window forecast uses the most recent 28 observations as input.
 
 Generated forecasts and evaluation results are stored in `artifacts/metrics/`.
 
+## Saved Model Artifacts
+
+Trained models and preprocessing components are stored in `artifacts/models/`.
+
+| Artifact | Description |
+|---|---|
+| `random_forest.joblib` | Original Random Forest model used for evaluation comparisons |
+| `random_forest_tuned.joblib` | Tuned feature-based Random Forest model |
+| `random_forest_windowed.joblib` | Random Forest model trained on 28-observation sliding windows |
+| `window_scaler.joblib` | StandardScaler fitted on training windows and reused during prediction |
+
+The feature-based model is saved by `scripts/train.py`.
+The sliding-window model and its fitted scaler are saved by `scripts/train_windowed.py`.
+
+To recreate the tuned feature-based model and the sliding-window model, run `python scripts/train.py` and `python scripts/train_windowed.py`. The original `random_forest.joblib` artifact is retained as a baseline for model comparisons and is loaded by `scripts/evaluate.py`.
+
+The training scripts save the resulting artifacts in `artifacts/models/`.
+The saved models and scaler are loaded by the corresponding evaluation and prediction scripts.
+
 ## Visualizations
 
 The project includes visualizations for:
@@ -204,7 +241,6 @@ demand-forecasting-playground/
 ├── artifacts/
 │   ├── metrics/
 │   └── models/
-├── notebooks/
 ├── reports/
 │   └── figures/
 ├── scripts/
@@ -213,13 +249,16 @@ demand-forecasting-playground/
 │   ├── predict.py
 │   ├── predict_future.py
 │   ├── train_windowed.py
+│   ├── train_windowed_old.py
 │   ├── evaluate_windowed.py
 │   ├── explore_data.py
 │   ├── inspect_data.py
+│   ├── compare_all_models.py
 │   ├── compare_models.py
 │   ├── compare_models_cv.py
 │   ├── time_series_cv.py
 │   ├── hyperparameter_tuning.py
+│   ├── tune_windowed.py
 │   ├── ablation.py
 │   └── plot_forecast.py
 ├── src/

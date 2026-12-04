@@ -34,6 +34,10 @@ data/processed/*
 
 # Model artifacts
 artifacts/models/*
+!artifacts/models/random_forest.joblib
+!artifacts/models/random_forest_tuned.joblib
+!artifacts/models/random_forest_windowed.joblib
+!artifacts/models/window_scaler.joblib
 artifacts/preprocessors/*
 
 # Keep evaluation results
