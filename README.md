@@ -117,8 +117,6 @@ The project implements the following methods.
 - A separate Random Forest model trained using the previous 28 demand observations as input.
 - StandardScaler fitted on training windows and reused during prediction.
 - `scripts/train_windowed_old.py` preserves an experimental earlier version using `n_estimators=200`, `max_depth=10`, and `min_samples_leaf=4`; it achieved approximately 4.92 validation MAE and is retained for historical comparison.
-- `scripts/train_windowed_old.py` preserves an experimental earlier version using `n_estimators=200`, `max_depth=10`, and `min_samples_leaf=4`; it achieved approximately 4.92 validation MAE and is retained for historical comparison.
-- `scripts/train_windowed_old.py` preserves an experimental earlier version using `n_estimators=200`, `max_depth=10`, and `min_samples_leaf=4`; it achieved approximately 4.92 validation MAE and is retained for historical comparison.
 
 ### 4. Hyperparameter Optimization
 
